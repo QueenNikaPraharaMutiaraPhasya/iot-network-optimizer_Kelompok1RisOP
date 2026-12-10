@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch
 import networkx as nx
 import streamlit as st
+import streamlit.components.v1 as components
 
 # =============================================================================
 # 1. DATA SIMULASI (TIDAK BOLEH DIUBAH - sesuai spesifikasi penelitian)
@@ -401,11 +402,8 @@ header[data-testid="stHeader"], #MainMenu, footer, [data-testid="stToolbar"], [d
 .nav-links{ display:flex; gap:.2rem; align-items:center; }
 .nav-links a{ color:var(--ink-2) !important; text-decoration:none !important; font-weight:500; font-size:.88rem; padding:.48rem .85rem; border-radius:8px; border:1px solid transparent; transition:background .15s,color .15s,border-color .15s; }
 .nav-links a:hover{ background:rgba(34,211,238,.1); color:#fff !important; }
-.stApp:not(:has(#network:target)):not(:has(#optimization:target)):not(:has(#about:target)) .nav-links a[href="#home"],
-.stApp:has(#home:target) .nav-links a[href="#home"],
-.stApp:has(#network:target) .nav-links a[href="#network"],
-.stApp:has(#optimization:target) .nav-links a[href="#optimization"],
-.stApp:has(#about:target) .nav-links a[href="#about"]{ background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.5); color:var(--cyan-3) !important; font-weight:600; }
+.nav-links a.is-active{ background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.5); color:var(--cyan-3) !important; font-weight:600; }
+[data-testid="stElementContainer"]:has(iframe[height="0"]){ display:none !important; }
 .sys-live{ font-family:var(--mono); font-size:.72rem; color:var(--muted); display:flex; align-items:center; gap:.4rem; margin-left:.9rem; padding-left:.9rem; border-left:1px solid var(--line); }
 .sys-live i{ width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 2.2s ease-out infinite; }
 .anchor{ display:block; height:0; scroll-margin-top:84px; }
@@ -617,7 +615,7 @@ def render_navbar():
     <div class="iot-nav"><div class="iot-nav-in">
       <a class="nav-brand" href="#home" target="_self"><span class="mark">{LOGO_SVG}</span>IoTRoute<small>v1.0</small></a>
       <div class="nav-links">
-        <a href="#home" target="_self">Home</a>
+        <a href="#home" target="_self" class="is-active">Home</a>
         <a href="#network" target="_self">Network</a>
         <a href="#optimization" target="_self">Optimization</a>
         <a href="#about" target="_self">About</a>
@@ -996,6 +994,68 @@ def main():
         <div class="footer">IoTRoute: proyek UAS Riset Operasi. Dibangun dengan Python, Streamlit, NetworkX, dan Matplotlib.
         Seluruh data adalah simulasi hipotetis.</div>
         """)
+
+    components.html("""
+    <script>
+    (function() {
+      const win = window.parent;
+      const doc = win.document;
+      if (win.__iotScrollSpyCleanup) {
+        win.__iotScrollSpyCleanup();
+      }
+      const ids = ["home", "network", "optimization", "about"];
+      let ticking = false;
+
+      function setActive(id) {
+        doc.querySelectorAll(".nav-links a").forEach((a) => {
+          a.classList.toggle("is-active", a.getAttribute("href") === "#" + id);
+        });
+      }
+
+      function update() {
+        ticking = false;
+        const scroller = doc.querySelector('[data-testid="stMain"]') || doc.scrollingElement || doc.documentElement;
+        const atBottom = scroller && (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 24);
+        if (atBottom) {
+          setActive("about");
+          return;
+        }
+        let current = "home";
+        for (const id of ids) {
+          const el = doc.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 140) {
+            current = id;
+          }
+        }
+        setActive(current);
+      }
+
+      function onScroll() {
+        if (!ticking) {
+          ticking = true;
+          win.requestAnimationFrame(update);
+        }
+      }
+
+      function onClick(e) {
+        const link = e.target.closest(".nav-links a[href^='#']");
+        if (link) {
+          setActive(link.getAttribute("href").slice(1));
+        }
+      }
+
+      doc.addEventListener("scroll", onScroll, { passive: true, capture: true });
+      win.addEventListener("scroll", onScroll, { passive: true });
+      doc.addEventListener("click", onClick, true);
+      win.__iotScrollSpyCleanup = function() {
+        doc.removeEventListener("scroll", onScroll, true);
+        win.removeEventListener("scroll", onScroll);
+        doc.removeEventListener("click", onClick, true);
+      };
+      setTimeout(update, 50);
+    })();
+    </script>
+    """, height=0)
 
 
 if __name__ == "__main__":
